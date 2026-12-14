@@ -186,3 +186,732 @@ AND e.salary > ALL (
           WHERE r.manager_id = m.emp_id
       )
 );
+
+
+
+create database transaction_demo;
+use transaction_demo;
+drop table accounts;
+create table accounts(acct_id int primary key , acct_holder_name varchar(20) , salary decimal(10,2));
+
+insert into accounts values (101,'Ajay',150000.00);
+insert into accounts values (102,'Srikar',25000.00);
+insert into accounts values (103,'kumar',35000.00);
+insert into accounts values(104,'Chekka',25500.00);
+
+select * from accounts;
+
+-- srikar start transaction 
+
+start transaction;
+
+update accounts set salary=salary-1000 where acct_id=102;
+
+commit ;
+
+-- ending the transaction :
+	-- commit - > permanently changes the updates 
+    -- rollback - > temp saves it but min table will not be affected 
+
+select * from accounts;
+
+select * from accounts where acct_id=102;
+
+
+update accounts set salary=salary-500 where acct_id=104;
+select * from accounts where acct_id=104;
+rollback;
+select * from accounts where acct_id=104;
+
+
+start transaction;
+
+update accounts set salary=salary+500 where acct_id=101;
+savepoint s1;
+
+update accounts set salary=salary+500 where acct_id=102;
+savepoint s2;
+
+update accounts set salary=salary+500 where acct_id=103;
+savepoint s3;
+
+rollback ;
+
+-- autocommit
+
+start transaction;
+
+set autocommit=0;
+update accounts set salary=salary+10000 where acct_id=101;
+
+commit;
+select * from accounts;
+
+set autocommit=1;
+
+update accounts set salary=salary-100 where acct_id=101;
+
+
+
+
+
+-- =========================================
+-- 1. DEPARTMENTS
+-- =========================================
+create database practice;
+
+use practice;
+
+CREATE TABLE departments (
+    dept_id INT PRIMARY KEY,
+    dept_name VARCHAR(30),
+    location VARCHAR(30)
+);
+
+INSERT INTO departments (dept_id, dept_name, location)
+VALUES
+(10, 'Engineering', 'Chennai'),
+(20, 'Sales', 'Hyderabad'),
+(30, 'HR', 'Bengaluru'),
+(40, 'Support', 'Pune'),
+(50, 'Finance', 'Mumbai');
+
+
+-- =========================================
+-- 2. EMPLOYEES
+-- =========================================
+
+CREATE TABLE employees (
+    emp_id INT PRIMARY KEY,
+    emp_name VARCHAR(50),
+    dept_id INT,
+    salary INT,
+    hire_date DATE,
+    status VARCHAR(20),
+    FOREIGN KEY (dept_id) REFERENCES departments(dept_id)
+);
+
+INSERT INTO employees
+(emp_id, emp_name, dept_id, salary, hire_date, status)
+VALUES
+(101, 'Arun Kumar', 10, 85000, '2022-01-10', 'ACTIVE'),
+(102, 'Priya Shah', 10, 95000, '2021-06-15', 'ACTIVE'),
+(103, 'Rahul Das', 20, 62000, '2023-03-12', 'ACTIVE'),
+(104, 'Meena Rao', 20, 58000, '2020-11-20', 'INACTIVE'),
+(105, 'Kavya Nair', 30, 52000, '2024-02-05', 'ACTIVE'),
+(106, 'Vijay Singh', 40, 48000, '2022-08-18', 'ACTIVE'),
+(107, 'Neha Iyer', 50, 76000, '2019-09-30', 'ACTIVE'),
+(108, 'Sanjay Roy', 10, 72000, '2025-01-06', 'ACTIVE'),
+(109, 'Asha Reddy', 20, 68000, '2021-12-01', 'ACTIVE'),
+(110, 'Manoj Jain', 50, 81000, '2023-07-22', 'INACTIVE');
+
+INSERT INTO employees
+(emp_id, emp_name, dept_id, salary, hire_date, status)
+VALUES
+(111, 'Ajay', 50, null, '2023-07-22', 'INACTIVE');
+
+-- =========================================
+-- 3. PROJECTS
+-- =========================================
+
+CREATE TABLE projects (
+    project_id INT PRIMARY KEY,
+    project_name VARCHAR(50),
+    dept_id INT,
+    lead_emp_id INT,
+    budget INT,
+    FOREIGN KEY (dept_id) REFERENCES departments(dept_id),
+    FOREIGN KEY (lead_emp_id) REFERENCES employees(emp_id)
+);
+
+INSERT INTO projects
+(project_id, project_name, dept_id, lead_emp_id, budget)
+VALUES
+(201, 'Cloud Migration', 10, 101, 750000),
+(202, 'Sales Analytics', 20, 103, 420000),
+(203, 'HR Automation', 30, 105, 280000),
+(204, 'Customer Portal', 40, 106, 510000),
+(205, 'Cost Optimizer', 50, 107, 390000),
+(206, 'AI Assistant', 10, 102, 900000);
+
+
+-- =========================================
+-- 4. ORDERS
+-- =========================================
+
+CREATE TABLE orders (
+    order_id INT PRIMARY KEY,
+    customer_name VARCHAR(50),
+    sales_emp_id INT,
+    amount INT,
+    order_date DATE,
+    status VARCHAR(20),
+    FOREIGN KEY (sales_emp_id) REFERENCES employees(emp_id)
+);
+
+
+select * from employees;
+INSERT INTO orders
+(order_id, customer_name, sales_emp_id, amount, order_date, status)
+VALUES
+(5001, 'ABC Retail', 103, 45000, '2026-08-02', 'DELIVERED'),
+(5002, 'Nova Stores', 109, 78000, '2026-08-05', 'DELIVERED'),
+(5003, 'Prime Mart', 103, 32000, '2026-08-09', 'PENDING'),
+(5004, 'ABC Retail', 109, 91000, '2026-08-14', 'DELIVERED'),
+(5005, 'City Hub', 104, 26000, '2026-08-18', 'CANCELLED'),
+(5006, 'Metro Shop', 103, 67000, '2026-08-22', 'DELIVERED'),
+(5007, 'Nova Stores', 109, 54000, '2026-08-25', 'PENDING'),
+(5008, 'Prime Mart', 104, 88000, '2026-08-28', 'DELIVERED');
+
+
+select e.emp_id , e.emp_name , d.dept_name , d.location , p.project_name  from employees e join departments d on e.dept_id=d.dept_id 
+left join projects p on d.dept_id=p.dept_id;
+
+
+select e.emp_id,e.emp_name,d.dept_name ,e.salary,(select avg(e2.salary) from employees e2 where e2.dept_id=e.dept_id) as Average_salary
+ from employees e join departments d on e.dept_id=d.dept_id
+where e.salary>(select avg(e2.salary) from employees e2 where e2.dept_id=e.dept_id);
+
+select d.dept_name , e.emp_name , e.salary , dense_rank() over (partition by e.dept_id order by e.salary desc) as salary_rank ,
+max(e.salary) over( partition by e.dept_id)-e.salary as salary_difference from employees e join departments d on e.dept_id = d.dept_id;
+
+
+select d.dept_name,e.emp_name,e.salary ,dense_rank() over (partition by d.dept_id order by e.salary desc) as dept_rank,
+avg(e.salary) over (partition by e.dept_id) as Avg_salary,e.salary-avg(e.salary) over(partition by e.dept_id) as salary_differennce from employees e join departments d on e.dept_id=d.dept_id;
+
+select d.dept_name ,e.emp_name,e.salary ,dense_rank() over (partition by d.dept_id order by e.salary desc) as dept_rank,
+max(e.salary) over (partition by e.dept_id) as highest_salaries ,max(e.salary) over (partition by e.dept_id)-e.salary as highest_sala from employees e join departments d on e.dept_id=d.dept_id;
+
+
+select d.dept_name , e.emp_name ,e.salary ,rank() over (partition by d.dept_id order by e.salary desc) as dept_rank ,
+avg(e.salary) over (partition by e.dept_id) as avg_salaries , e.salary-avg(e.salary) over (partition by d.dept_id) from employees e join departments d on e.dept_id=d.dept_id;
+
+
+select d.dept_name,e.emp_name,e.salary ,dense_rank() over (partition by d.dept_id order by e.salary desc) as dept_rank ,
+max(salary) over (partition by d.dept_id) as max_salary ,  (e.salary / max(e.salary) over (partition by d.dept_id ))*100 as salary_per from employees e join departments d on e.dept_id =d.dept_id;
+
+
+-- view ---- 
+
+create view  active_employee_summary as 
+
+select e.emp_id , e.emp_name,d.dept_name,d.location , e.salary from employees e join departments d on e.dept_id=d.dept_id
+where e.status='Active';
+
+--  so now this combaines flieds from the different tables --------------
+
+select * from active_employee_summary;
+
+select emp_id , emp_name ,dept_name , location ,salary from active_employee_summary where salary >70000 order by salary desc;
+
+-- window function + view 
+
+create view employee_salary_analysis as 
+select e.emp_name , d.dept_name , e.salary , dense_rank() over (partition by d.dept_id order by e.salary desc) as rank_by_salary,
+avg(salary) over (partition by d.dept_id) as avg_salary , e.salary-avg(e.salary) over (partition by d.dept_id) as diff_salaries from employees e join departments d on e.dept_id=d.dept_id;
+
+
+select * from employee_salary_analysis;
+
+select emp_name ,dept_name , salary from employee_salary_analysis where salary> avg_salary order by salary desc;
+
+-- group by practice -----
+-- 1
+select e.dept_id ,d.dept_name, count(*) as num_of_employees from employees e join departments d on e.dept_id=d.dept_id  group by(dept_id) having count(*)>=3;
+-- 2
+select dept_id , avg(salary) as avg_salaries from employees group by dept_id;
+
+-- 3
+select dept_id , sum(salary) as paid_salaries from employees group by dept_id;
+
+-- 4
+select dept_id ,max(salary ) as highest_paid from employees group by dept_id;
+select e.dept_id ,d.dept_name ,max(e.salary ) as highest_paid from employees e join departments d on e.dept_id=d.dept_id group by dept_id;
+
+-- 5 
+select e.dept_id ,d.dept_name , count(*) as num_employees from employees e join departments d on e.dept_id=d.dept_id group by e.dept_id ;
+
+-- 6
+select e.dept_id ,d.dept_name , avg(e.salary) as avg_employees from employees e join departments d on e.dept_id=d.dept_id group by e.dept_id ;
+
+-- 7
+select e.dept_id , d.dept_name , max(e.salary) as max_salary , min(e.salary) as min_salary from employees e join departments d on e.dept_id=d.dept_id group by d.dept_id;
+
+-- 8
+select e.dept_id , d.dept_name , sum(e.salary) as total_salary from employees e join departments d on e.dept_id=d.dept_id group by e.dept_id having total_salary>150000;
+
+-- 9
+select e.dept_id , d.dept_name , count(*) as employee_count from employees e join departments d on e.dept_id=d.dept_id group by e.dept_id ,d.dept_name having count(*)>2;
+
+-- 10 
+select e.dept_id , d.dept_name , avg(e.salary) as avg_salaries from employees e join departments d on e.dept_id=d.dept_id group by e.dept_id,d.dept_name having avg_salaries>70000;
+
+-- 11
+select e.dept_id ,d.dept_name , e.emp_name , max(e.salary) as max_salaries from employees e join departments d on e.dept_id = d.dept_id group by e.dept_id , d.dept_name,e.emp_name having max_salaries>80000;
+
+-- 12 
+select e.dept_id , d.dept_name , sum(e.salary) as total_salary from employees e join departments d on e.dept_id=d.dept_id
+where e.status='Active' group by e.dept_id , d.dept_name having total_salary>10000;
+
+-- 13
+select e.dept_id , d.dept_name ,count(*) as num_employeees , avg(e.salary) as avg_s , max(e.salary) as max_s, min(e.salary) as low_s from employees e join departments d on e.dept_id = d.dept_id group by e.dept_id , d.dept_name order by avg_s desc;
+
+-- 14
+select e.dept_id , d.dept_name , sum(e.salary) as total_salaries from employees e join departments d on e.dept_id=d.dept_id group by e.dept_id ,d.dept_name order by total_salaries desc;
+
+-- 15
+select e.dept_id , d.dept_name , avg(e.salary) as avg_s from employees e join departments d on e.dept_id=d.dept_id group by e.dept_id,d.dept_name order by avg_s desc limit 1;
+
+-- 16
+select * from orders;
+select * from employees;
+select status, count(*) as total_orders , sum(amount) as t_s , avg(amount) as a_s from orders group by status ;
+
+select e.emp_id , e.emp_name , count(*) as num_orders , sum(o.amount) as t_o from employees e 
+join orders o on e.emp_id=o.sales_emp_id group by e.emp_id having t_o>10000;
+
+select d.dept_id ,  d.dept_name , count(*) as num_of_active_user,avg(e.salary) as avg_s from employees e join departments d on e.dept_id=d.dept_id  where e.status='Active' group by d.dept_id , d.dept_name  having avg_s>60000;
+
+select d.dept_id , d.dept_name , count(*) as num_of_active_user from employees e join departments d on e.dept_id=d.dept_id where e.status='Active' group by d.dept_id , d.dept_name limit 1;
+
+select e.emp_id , e.emp_name , sum(o.amount) as total_amount from employees e join orders o on e.emp_id=o.sales_emp_id group by e.emp_id,e.emp_name order by total_amount desc limit 1; 
+
+select e.dept_id , d.dept_name , sum(e.salary ) as total_salary , count(*) as active_u from employees e join departments d on e.dept_id=d.dept_id where e.status='Active' group by e.dept_id , d.dept_name having total_salary>15000 and active_u>=2 order by total_salary desc  limit 2;
+
+select e.dept_id , d.dept_name ,e.emp_name ,e.salary from employees e join departments d on e.dept_id=d.dept_id where e.salary=(select max(e2.salary) from employees e2 where e2.dept_id=e.dept_id) order by e.salary desc limit 3;
+
+-- coalesce -----
+
+select emp_id,emp_name , coalesce(salary,0) as salary from employees;
+
+select e.dept_id , e.emp_name , coalesce(d.dept_name,'No department name') as dept_name from employees e join departments d on e.dept_id=d.dept_id;
+
+select e.dept_id, d.dept_name , coalesce(avg(e.salary),0) as avg_s  from employees e join departments d on e.dept_id=d.dept_id  group by e.dept_id , d.dept_name;
+
+select emp_id ,emp_name , coalesce(status, 'Not avaliable') from employees ;
+
+
+select emp_id,emp_name ,coalesce(salary, 'Salary not available') as status_s from employees ;
+
+select emp_id,emp_name ,
+case 
+	when salary is null then 'Salary not available'
+    else 'Salary  available'
+end as salary_s
+from employees;
+
+create view GetDepartmentPerformance as 
+select (e.dept_id) as IN_Parameter , d.dept_name , count(*) as number_of_employees , avg(e.salary) as avg_e , count(*) as num_p, sum(p.budget) as p_b from  employees e join departments d on e.dept_id=d.dept_id join projects p on d.dept_id=p.dept_id group by e.dept_id,d.dept_name, p.project_id;
+
+select * from GetDepartmentPerformance;
+
+DELIMITER $$
+
+CREATE PROCEDURE GetDepartmentPerformance(IN IN_Parameter INT)
+BEGIN
+
+    SELECT
+        d.dept_name,
+        (
+            SELECT COUNT(*)
+            FROM employees e
+            WHERE e.dept_id = d.dept_id
+        ) AS number_of_employees,
+        
+        (
+            SELECT AVG(e.salary)
+            FROM employees e
+            WHERE e.dept_id = d.dept_id
+        ) AS avg_employee_salary,
+        
+        (
+            SELECT COUNT(*)
+            FROM projects p
+            WHERE p.dept_id = d.dept_id
+        ) AS number_of_projects,
+        
+        (
+            SELECT COALESCE(SUM(p.budget), 0)
+            FROM projects p
+            WHERE p.dept_id = d.dept_id
+        ) AS total_project_budget
+
+    FROM departments d
+    WHERE d.dept_id = IN_Parameter;
+
+END $$
+
+DELIMITER ;
+
+
+
+
+
+--   self practice -------------------
+
+select e.dept_id , d.dept_name , e.emp_name , e.salary , dense_rank() over (partition by e.dept_id order by e.salary desc) as rank_salary from employees e join departments d on e.dept_id=d.dept_id;
+
+select dept_id , dept_name ,emp_name , salary from (select e.dept_id , d.dept_name,e.emp_name , e.salary , dense_rank() over(partition by e.dept_id order by e.salary desc) as rank_s from employees e join departments d on e.dept_id=d.dept_id)x  where rank_s=1;
+
+select dept_id,dept_name , emp_name , salary from (select e.dept_id,d.dept_name , e.emp_name , e.salary , dense_rank() over (partition by e.dept_id order by e.salary desc) as rank_s from employees e join departments d on e.dept_id =d.dept_id)x where rank_s=2;
+
+Create Database company_db;
+use company_db;
+
+create table department ( dept_id INT Primary key , dept_name varchar(50), location varchar(50));
+
+INSERT INTO department (dept_id, dept_name, location)
+VALUES
+(10, 'Engineering', 'Chennai'),
+(20, 'Sales', 'Hyderabad'),
+(30, 'HR', 'Bengaluru'),
+(40, 'Research', 'Pune'),
+(50, 'Finance', 'Mumbai');
+
+create table employees ( emp_id INT primary key,
+emp_name varchar(50),
+dept_id INT ,manager_id INT,
+salary decimal(10,2),
+hire_date date,
+
+foreign key(dept_id) references department(dept_id),
+
+foreign key(manager_id) references employees(emp_id));
+
+
+INSERT INTO employees
+(emp_id, emp_name, dept_id, manager_id, salary, hire_date)
+VALUES
+(101, 'Arjun', 10, NULL, 90000, '2021-01-15'),
+(106, 'Divya', 20, NULL, 85000, '2019-06-25'),
+(102, 'Priya', 10, 101, 65000, '2022-03-10'),
+(103, 'Karthik', 20, 106, 55000, '2022-07-20'),
+(104, 'Meena', 30, NULL, 60000, '2020-11-05'),
+(105, 'Rahul', NULL, 101, 50000, '2023-02-12'),
+(107, 'Sanjay', 10, 101, 72000, '2021-09-17'),
+(108, 'Anitha', 40, NULL, 78000, '2020-04-30'),
+(109, 'Vikram', 20, 106, 48000, '2024-01-08');
+
+
+create table projects (project_id INT primary key , 
+project_name varchar(100),
+dept_id INT,
+budget DECIMAL(12,2),
+
+foreign key(dept_id) references department(dept_id)
+);
+
+INSERT INTO projects
+(project_id, project_name, dept_id, budget)
+VALUES
+(201, 'Banking App', 10, 500000),
+(202, 'Sales Portal', 20, 300000),
+(203, 'AI Research', 40, 800000),
+(204, 'Employee System', 30, 250000),
+(205, 'Cloud Migration', 10, 600000),
+(206, 'Audit Automation', 50, 350000);
+
+create table employee_project(
+emp_id int,
+project_id int,
+hours int,
+
+foreign key(emp_id) references employees(emp_id),
+
+foreign key(project_id) references projects(project_id)
+);
+
+INSERT INTO employee_project
+(emp_id, project_id, hours)
+VALUES
+(101, 201, 120),
+(102, 201, 100),
+(102, 205, 80),
+(103, 202, 110),
+(106, 202, 70),
+(107, 201, 90),
+(107, 205, 130),
+(108, 203, 150),
+(104, 204, 60);
+
+select e.emp_id , e.emp_name ,d.dept_name,d.location from 
+employees e inner join department d
+on e.dept_id=d.dept_id;
+
+select e.emp_name ,d.dept_name from employees as e 
+left join department d on e.dept_id =d.dept_id;
+
+select dept_name from department d 
+left join employees e on d.dept_id=e.dept_id
+where e.emp_id is null;
+
+select e.emp_name , p.project_name , d.dept_name ,ep.hours
+from employees e 
+join employee_project ep on e.emp_id=ep.emp_id
+join projects p on ep.project_id = p.project_id
+join department d on d.dept_id=d.dept_id; 
+
+select p.project_name, e.emp_name from projects p 
+left join employee_project ep on
+p.project_id=ep.project_id
+left join employees e 
+on ep.emp_id =e.emp_id;
+
+select e.emp_name as Employee,
+m.emp_name as Manager
+from employees e 
+left join employees m 
+on e.manager_id =m.emp_id;
+
+select e.emp_id , e.emp_name, count(ep.project_id) 
+as total_projects from employees e 
+join employee_project ep 
+on e.emp_id = ep.emp_id
+group by e.emp_id ,e.emp_name 
+having count(ep.project_id)>1;
+
+select d.dept_name, count(e.emp_id) as employee_count,
+avg(e.salary) as average_salary
+from department d left join employees e 
+on d.dept_id=e.dept_id
+group by d.dept_id,d.dept_name;
+
+
+SELECT
+    e.emp_name AS employee_name,
+    ed.dept_name AS employee_department,
+    p.project_name,
+    pd.dept_name AS project_department
+FROM employees e
+JOIN employee_project ep
+    ON e.emp_id = ep.emp_id
+JOIN projects p
+    ON ep.project_id = p.project_id
+JOIN department ed
+    ON e.dept_id = ed.dept_id
+JOIN department pd
+    ON p.dept_id = pd.dept_id
+WHERE e.dept_id <> p.dept_id;
+
+select p.project_id , p.project_name,d.dept_name,p.budget
+from projects p 
+join department d
+on p.dept_id = d.dept_id
+left join employee_project ep
+on p.project_id = ep.project_id
+where ep.project_id is null;
+
+
+
+-- Cummulative Functions/methods 
+-- AVG()
+-- SUM()
+-- COUNT()
+-- MIN()/MAX()
+select * from employees;
+
+select sum(salary) from employees;
+select avg(salary)  from employees;
+select count(salary) from employees;
+select min(salary) from employees;
+
+select emp_name as employee ,salary as max_salary from employees
+where salary=(select max(salary) from employees);
+
+-- create database subqueries_practice
+
+create database subquerie_practice;
+
+use subquerie_practice;
+
+
+CREATE TABLE departments (
+dept_id INT PRIMARY KEY,
+dept_name VARCHAR(50),
+location VARCHAR(50)
+);
+INSERT INTO departments VALUES
+(10, 'Engineering', 'Chennai'),
+(20, 'Sales', 'Hyderabad'),
+(30, 'HR', 'Bengaluru'),
+(40, 'Research', 'Pune'),
+(50, 'Support', 'Chennai');
+
+
+CREATE TABLE employees (
+emp_id INT PRIMARY KEY,
+emp_name VARCHAR(50),
+dept_id INT,
+salary DECIMAL(10,2),
+manager_id INT,
+FOREIGN KEY (dept_id) REFERENCES departments(dept_id)
+);
+INSERT INTO employees VALUES
+(101, 'Arun', 10, 50000, 103),
+(102, 'Bala', 20, 45000, 106),
+(103, 'Charan', 10, 80000, NULL),
+(104, 'Divya', 30, 40000, 108),
+(105, 'Ezhil', 10, 65000, 103),
+(106, 'Farah', 20, 75000, NULL),
+(107, 'Gokul', 40, 55000, 109),
+(108, 'Harini', 30, 70000, NULL),
+(109, 'Irfan', 40, 90000, NULL),
+(110, 'Janani', 10, 60000, 103);
+
+
+CREATE TABLE projects (
+project_id INT PRIMARY KEY,
+project_name VARCHAR(50),
+dept_id INT,
+budget DECIMAL(12,2),
+FOREIGN KEY (dept_id) REFERENCES departments(dept_id)
+);
+
+INSERT INTO projects VALUES
+(1, 'Cloud Migration', 10, 500000),
+(2, 'Mobile App', 10, 300000),
+(3, 'CRM Upgrade', 20, 250000),
+(4, 'Recruitment AI', 30, 200000);
+
+select * from departments;
+select * from employees;
+select * from projects;
+
+-- single valued subquerry /scalar subquery  
+-- get the employees details whose salary above company average
+
+select emp_id,emp_name, salary from employees where salary>=(select avg(salary) from employees);
+
+
+-- get the employees details who are all receiving maximum salary 
+select emp_id , emp_name from employees where salary=(select max(salary) from employees);
+
+-- get the employees details who are all working in engineering
+select e.emp_id ,e.emp_name , d.dept_id from employees e
+join  departments d on e.dept_id =d.dept_id
+where d.dept_name="Engineering" order by dept_id;
+
+-- same using subquerie 
+
+select * from employees where dept_id=(select dept_id from departments where dept_name="Engineering") ORDER BY dept_id;
+
+-- get the employees details who are working in chennai or pune location 
+
+select d.dept_id , e.emp_id ,e.emp_name from departments d
+join employees e 
+on d.dept_id=e.dept_id
+where d.location ="Chennai " or d.location ="Pune" ;
+
+-- same using subquerie
+
+select emp_id, emp_name , dept_id from employees where dept_id in ( select dept_id  from departments where location ="Chennai" or location=" Pune");
+
+-- get the employees details who are not working in departments that have projects
+
+select emp_id , emp_name , dept_id from employees where dept_id not in(select distinct dept_id from projects);
+
+-- ANY OR ALL 
+-- GET THE EMPLOYEES DETAILS WHO ARE all earning more then any one of employee in engineering department
+
+select emp_id,emp_name from employees where salary > ANY(select salary from employees where dept_id=10);
+select salary from employees where dept_id=10;
+-- if don't know dept_id for engineering
+
+select emp_id,emp_name from employees where salary > ANY(select salary from employees where dept_id=(select dept_id from departments where dept_name="Engineering"));
+
+
+-- exists| not exists
+-- find the department that have at least 1 employee 
+
+select d.dept_id,d.dept_name from departments d where exists(select 1 from employees e where e.dept_id=d.dept_id) order by dept_id desc;
+
+select d.dept_id,d.dept_name from departments d where not exists(select 1 from employees e where e.dept_id=d.dept_id);
+
+-- show each employees and the overall company average salary
+select emp_id , emp_name ,(select avg(salary) from employees) as Average_salary  from employees;
+
+-- subquery in from 
+-- find departments whose average salary is above 60000
+
+select x.dept_id, x.Average_salary from (select dept_id,avg(salary) as Average_salary from employees group by dept_id ) as x where x.Average_salary>600000 ;
+
+
+select avg(salary) from employees group by dept_id;
+select dept_id , avg(salary) as avg_salary from employees  group by dept_id;
+
+-- task:
+
+select emp_id ,emp_name ,dept_id , salary from employees where salary> (select avg(salary) from employees) ;
+
+select dept_id, (select avg(salary) from employees) as avge from departments;
+
+select emp_id , emp_name ,dept_id from employees where salary in (select max(salary) from employees group by dept_id) order by dept_id;
+
+select emp_id ,emp_name ,salary from employees where salary=(select max(salary) from employees where salary < (select max(salary) from employees));
+
+select emp_id ,emp_name ,salary from employees where salary=(select max(salary) from employees where salary=(select max(salary) from employees));
+-- to get s_no number 
+select (row_number () over (order by salary desc)) as s_no , emp_id , salary  from employees ;
+
+select (rank () over (order by salary desc)) as s_no , emp_id , salary  from employees ;
+
+select (dense_rank () over (order by salary desc)) as s_no , emp_id , salary  from employees ;
+
+-- practice window concepts :
+
+-- 1. Create the Employees Table
+CREATE TABLE employee (
+    emp_id INT PRIMARY KEY,
+    emp_name VARCHAR(50) NOT NULL,
+    department VARCHAR(50) NOT NULL,
+    salary DECIMAL(10, 2) NOT NULL,
+    hire_date DATE NOT NULL
+);
+
+-- 2. Insert Data into the Table
+INSERT INTO employee (emp_id, emp_name, department, salary, hire_date) VALUES
+(1, 'Arun', 'IT', 90000.00, '2024-01-10'),
+(2, 'Bala', 'IT', 80000.00, '2024-02-15'),
+(3, 'Charan', 'IT', 80000.00, '2024-03-20'),
+(4, 'Divya', 'HR', 75000.00, '2024-01-12'),
+(5, 'Esha', 'HR', 70000.00, '2024-04-01'),
+(6, 'Farhan', 'HR', 70000.00, '2024-05-05'),
+(7, 'Gokul', 'Sales', 95000.00, '2024-02-02'),
+(8, 'Hari', 'Sales', 85000.00, '2024-06-18');
+
+
+-- 1 : 
+select (row_number()  over(order by salary desc) ) as s_no , emp_name , department , salary from employee ;
+
+-- 2
+-- diff b/t rank() and rank() if there are same rank they rank as 2 and 2 and next it skips rank 3 and it will continue with 4
+select emp_id , emp_name , salary , Rank() over (order by salary desc) as rank_by_salary from employee; 
+
+-- 3  
+-- diff b/t rank() and dense_rank() if there are same rank they rank as 2 and 2 and next it does not skips rank 3 
+
+select row_number() over (order by salary desc) as s_no,  emp_id ,emp_name, salary,dense_rank() over (order by salary desc) as rank_by_salary from employee;
+
+
+
+select (rank() over (order by salary desc)) as s_no, emp_name ,salary from employees;
+
+-- accenture 
+select department , sum(salary) as total from employee group by emp_id having total>90000;
+
+-- exclude top 2 and print 
+select emp_name , department from employee where department ='HR' limit 2 offset 2; 
+
+-- starting a
+select emp_name  from employee where emp_name like "a%";
+-- ending a
+select emp_name  from employee where emp_name like "%a";
+-- middle some a 
+select emp_name  from employee where emp_name like "%a%";
+-- length using _
+select emp_name  from employee where emp_name like "______";
+
+
+
+
+ 
